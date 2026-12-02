@@ -1,52 +1,51 @@
-Every user has a _home directory_, typically under `/home` in the filesystem.
-In the dojo, you are the `hacker` user, and your home directory is `/home/hacker`.
-The home directory is typically where users store most of their personal files.
-As you make your way through pwn.college, this is where you'll store most of your solutions.
+# Understanding `~` (Tilde) — Simple Version
 
-Typically, your shell session will start with your home directory as your current working directory.
-Consider the initial prompt:
+## What is `~`?
 
-```console
-hacker@dojo:~$
+`~` is **bash shorthand for your home directory**: `/home/hacker`.
+
+When bash sees `~` at the **start of a word** (where a path would go), it expands it to `/home/hacker` before running the command.
+
+```
+echo LOOK: ~        →  LOOK: /home/hacker
+cd ~                →  goes to /home/hacker
+cd ~/asdf           →  goes to /home/hacker/asdf
 ```
 
-The `~` in this prompt is the current working directory, with `~` being shorthand for `/home/hacker`.
-Bash provides and uses this shorthand because, again, most of your time will be spent in your home directory.
-Thus, whenever bash sees `~` provided as the start of an argument in a way consistent with a path, it will expand it to your home directory.
-Consider:
+**Key rules:**
+- Only the **leading** `~` expands. `~/~` becomes `/home/hacker/~` (the second one stays literal).
+- After expansion, you get an **absolute path**.
+- `cd` with no argument → goes home.
 
-```console
-hacker@dojo:~$ echo LOOK: ~
-LOOK: /home/hacker
-hacker@dojo:~$ cd /
-hacker@dojo:/$ cd ~
-hacker@dojo:~$ cd ~/asdf
-hacker@dojo:~/asdf$ cd ~/asdf
-hacker@dojo:~/asdf$ cd ~
-hacker@dojo:~$ cd /home/hacker/asdf
-hacker@dojo:~/asdf$
+## Your Task — Three Constraints
+
+The flag gets written to whatever file you pass as an argument. Your argument must be:
+
+1. **An absolute path** ✅
+2. **Inside your home directory** (`/home/hacker/...`) ✅
+3. **Three characters or fewer *before* expansion** ✅
+
+## The Trick
+
+Constraint 3 is the puzzle. How do you write an absolute path pointing inside `/home/hacker` in **≤ 3 characters**?
+
+Answer: **`~/x`** — that's exactly 3 characters!
+
+- Before expansion: `~/x` (3 chars ✅)
+- After expansion: `/home/hacker/x` (absolute ✅, inside home ✅)
+
+## Solution
+
+```
+/challenge/run ~/x
 ```
 
-Note that the expansion of `~` is an _absolute_ path, and only the leading `~` is expanded.
-This means, for example, that `~/~` will be expanded to `/home/hacker/~` rather than `/home/hacker/home/hacker`.
+## Why it works
 
-Fun fact: `cd` will use your home directory as the default destination:
+| Constraint | Check |
+|---|---|
+| Absolute path | After `~` expands → `/home/hacker/x` ✅ |
+| Inside home dir | `/home/hacker/x` is in `/home/hacker` ✅ |
+| ≤ 3 chars pre-expansion | `~/x` = 3 characters ✅ |
 
-```console
-hacker@dojo:~$ cd /tmp
-hacker@dojo:/tmp$ cd
-hacker@dojo:~$
-```
-
-Now it's your turn to play!
-In this challenge, `/challenge/run` will write a copy of the flag to any file you specify as an argument on the commandline, with these constraints:
-
-1. Your argument must be an absolute path.
-2. The path must be inside your home directory.
-3. Before expansion, your argument must be three characters or less.
-
-Again, you must specify your path as an _argument_ to `/challenge/run` as so:
-
-```console
-hacker@dojo:~$ /challenge/run YOUR_PATH_HERE
-```
+The flag will be written to `/home/hacker/x`, and you can `cat ~/x` to read it. 🎉
